@@ -49,6 +49,7 @@ public enum SwitcherAction: Sendable, Equatable {
 
 public enum InputAction: Sendable, Equatable {
     case tile(TileTarget)
+    case move(Direction)
     case switcher(SwitcherAction)
 }
 
@@ -108,6 +109,14 @@ public struct InputMatcher: Sendable {
             case KeyCode.leftArrow: return .tile(.left)
             case KeyCode.rightArrow: return .tile(.right)
             case KeyCode.upArrow: return .tile(.fill)
+            default: return nil
+            }
+        }
+
+        if event.modifiers == [.control, .option, .shift] {
+            switch event.keyCode {
+            case KeyCode.leftArrow: return .move(.left)
+            case KeyCode.rightArrow: return .move(.right)
             default: return nil
             }
         }

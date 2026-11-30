@@ -5,6 +5,7 @@
 A small keyboard-driven window manager for macOS.
 
 - Snap the focused window to the left half, the right half, or the whole screen.
+- Move the focused window to the display on its left or right.
 - Switch between individual windows with ⌥Tab, not just between apps.
 - Lives in the menu bar. Needs only the Accessibility permission and uses public APIs only.
 
@@ -27,6 +28,8 @@ SimpleTile is signed with a self-signed certificate and is not notarized by Appl
 | ⌥⌃← | Focused window to the left half |
 | ⌥⌃→ | Focused window to the right half |
 | ⌥⌃↑ | Focused window to the whole screen (not native fullscreen) |
+| ⌥⌃⇧← | Focused window to the display on the left |
+| ⌥⌃⇧→ | Focused window to the display on the right |
 | ⌥Tab | Open the window switcher. Tab, ⇧Tab, ← and → move the selection. Release ⌥ to switch, Esc to cancel. |
 
 Tiling uses the display that holds most of the window, minus the menu bar and the Dock.

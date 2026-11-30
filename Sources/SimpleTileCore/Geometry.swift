@@ -4,6 +4,10 @@ public enum TileTarget: Sendable, Equatable {
     case left, right, fill
 }
 
+public enum Direction: Sendable, Equatable {
+    case left, right
+}
+
 /// All rects are in AX coordinates: origin at the top-left of the primary display, y grows downward.
 public enum Geometry {
     /// The left half gets the extra point when the width is odd.
@@ -40,5 +44,34 @@ public enum Geometry {
             }
         }
         return best?.index
+    }
+
+    /// Index of the area whose center is horizontally nearest on the given side of `areas[index]`'s center.
+    /// Ties go to the vertically nearest.
+    public static func neighbor(of index: Int, _ direction: Direction, among areas: [CGRect]) -> Int? {
+        let origin = areas[index]
+        var best: (index: Int, dx: CGFloat, dy: CGFloat)?
+        for (candidate, area) in areas.enumerated() {
+            let dx = direction == .left ? origin.midX - area.midX : area.midX - origin.midX
+            let dy = abs(area.midY - origin.midY)
+            guard dx > 0 else { continue }
+            if let best, (best.dx, best.dy) <= (dx, dy) { continue }
+            best = (candidate, dx, dy)
+        }
+        return best?.index
+    }
+
+    /// Maps `rect` from one area to another, scaling offsets and size. Edges are rounded independently,
+    /// so rects that touch before the transfer still touch after it.
+    public static func transfer(_ rect: CGRect, from source: CGRect, to target: CGRect) -> CGRect {
+        func x(_ value: CGFloat) -> CGFloat {
+            (target.minX + (value - source.minX) * target.width / source.width).rounded()
+        }
+        func y(_ value: CGFloat) -> CGFloat {
+            (target.minY + (value - source.minY) * target.height / source.height).rounded()
+        }
+        let minX = x(rect.minX)
+        let minY = y(rect.minY)
+        return CGRect(x: minX, y: minY, width: x(rect.maxX) - minX, height: y(rect.maxY) - minY)
     }
 }

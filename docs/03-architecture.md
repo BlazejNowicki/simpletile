@@ -41,7 +41,7 @@ Turns raw key events into actions, and tells the event tap whether to swallow ea
 ```swift
 struct KeyEvent { let kind: Kind; let keyCode: UInt16; let modifiers: Modifiers }  // kind: keyDown, keyUp, flagsChanged
 
-enum InputAction { case tile(TileTarget), switcher(SwitcherAction) }   // SwitcherAction: open, next, previous, commit, cancel
+enum InputAction { case tile(TileTarget), move(Direction), switcher(SwitcherAction) }   // Direction: left, right. SwitcherAction: open, next, previous, commit, cancel
 
 struct InputMatcher {
     mutating func handle(_ e: KeyEvent) -> Result   // (actions: [InputAction], swallow: Bool)
@@ -58,7 +58,7 @@ stateDiagram-v2
     Switching --> Idle: ⌥ released (commit), Esc (cancel)
 ```
 
-- In `Idle`, ⌥⌃←, ⌥⌃→, ⌥⌃↑ and ⌥Tab keyDowns are matched and swallowed. The matching keyUp is swallowed too, so apps never see half a keystroke.
+- In `Idle`, ⌥⌃←, ⌥⌃→, ⌥⌃↑, ⌥⌃⇧←, ⌥⌃⇧→ and ⌥Tab keyDowns are matched and swallowed. The matching keyUp is swallowed too, so apps never see half a keystroke.
 - In `Switching`, Tab, ⇧Tab, arrows and Esc are matched and swallowed. Other keys pass through.
 - Any event without ⌥ while switching commits first. This covers a missed ⌥ release when the tap was briefly disabled.
 - `flagsChanged` events are never swallowed.
@@ -70,6 +70,8 @@ stateDiagram-v2
 - One coordinate system in the core: AX global coordinates, origin at the top-left of the main display, y grows downward. `axRect(fromAppKit:primaryDisplayHeight:)` converts `NSScreen` frames (bottom-left origin). It is the only conversion.
 - `tile(_:in:)`: halves and full rect of a usable frame. Odd widths: the left half gets the extra point.
 - `bestArea(for:among:)`: index of the area that overlaps a window the most. Picks the display a window is tiled on.
+- `neighbor(of:_:among:)`: index of the nearest area to the left or right of a given one, by center (DSP-4), or nil (DSP-5).
+- `transfer(_:from:to:)`: maps a rect from one area to another, scaling its offsets and size by the areas' ratio (DSP-3). Edges are rounded to whole points independently, so adjacent halves stay adjacent with no gap or overlap.
 
 ### SwitcherState and FocusHistory
 
@@ -87,6 +89,7 @@ Bridges the Accessibility API on the main actor.
 - Keeps `WindowID <-> AXUIElement`. IDs are minted on first sight. Equality uses `CFEqual`. Entries for windows missing from an enumeration are dropped.
 - `standardWindows()`: standard, non-minimized windows of regular apps, excluding SimpleTile itself (AX calls to your own process deadlock).
 - `tileFocusedWindow(_:)`: ignores the call when SimpleTile is frontmost, nothing is focused, or the window is fullscreen (TIL-5). Picks the usable area with `bestArea`, falling back to the main display.
+- `moveFocusedWindow(_:)`: same guards and source area as tiling. Finds the target with `neighbor` and the frame with `transfer`.
 
 Frame changes (`setFrame`):
 - The app's `AXEnhancedUserInterface` attribute is turned off for the move, then restored. When it is on (VoiceOver and some other assistive tools enable it), many apps animate every AX move. This is a public attribute, though undocumented. Rectangle, yabai and AeroSpace use the same trick.
@@ -112,7 +115,7 @@ Feeds `FocusHistory`:
 
 - Quits if another instance with the same bundle identifier runs (APP-4).
 - Creates the `StatusMenu`, then checks `AXIsProcessTrustedWithOptions` with the prompt option. If not trusted, shows the waiting item and polls every second until trusted (APP-3). macOS has no public notification for this. Once trusted, starts `FocusTracker` and `EventTap`.
-- Routes actions: `tile` to `WindowSystem`, `switcher` to `SwitcherController`.
+- Routes actions: `tile` and `move` to `WindowSystem`, `switcher` to `SwitcherController`.
 
 ### SwitcherController
 

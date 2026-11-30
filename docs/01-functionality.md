@@ -20,11 +20,25 @@ Tiling acts on the focused window, inside the usable area of the display that ho
 | TIL-2 | ⌥⌃→ | Right half of the usable area |
 | TIL-3 | ⌥⌃↑ | Whole usable area. This is not native fullscreen and creates no new Space. |
 
-- TIL-4: If an app enforces a minimum size or resizes in steps, the window keeps its nearest allowed size and is aligned to the target's top-left corner.
+- TIL-4: If an app enforces a minimum or maximum size, or resizes in steps, the window keeps its nearest allowed size and is aligned to the target's top-left corner.
 - TIL-5: Shortcuts do nothing when no window is focused, or when the focused window is in native fullscreen.
 - TIL-6: Tiling is not remembered. A tiled window behaves like any other window afterwards.
 
-## 2. Window switcher
+## 2. Moving between displays
+
+Moving acts on the focused window. Its display is the one that holds most of the window, as in tiling.
+
+| ID | Shortcut | Result |
+|---|---|---|
+| DSP-1 | ⌥⌃⇧← | Moves the window to the nearest display to the left |
+| DSP-2 | ⌥⌃⇧→ | Moves the window to the nearest display to the right |
+
+- DSP-3: The window keeps its place and size relative to the usable area, scaled to the target display. A left half stays a left half, a whole-area window stays whole.
+- DSP-4: The nearest display to the left is the one whose center is closest to the left of the current display's center, horizontally. Ties go to the one closest vertically. Same for the right.
+- DSP-5: With no display in that direction, nothing happens. Moving does not wrap around.
+- DSP-6: TIL-4 and TIL-5 apply to moving as well.
+
+## 3. Window switcher
 
 - SW-1: Holding ⌥ and pressing Tab (or ⇧Tab) opens a panel centered on the main display. Each entry shows the app icon and the window title, or the app name when the title is empty. The panel appears after 100 ms, so a quick ⌥Tab switches without it flashing.
 - SW-2: Entries are the non-minimized windows on the current Space, on every display, most recently focused first. Windows never seen focused since launch follow.
@@ -35,7 +49,7 @@ Tiling acts on the focused window, inside the usable area of the display that ho
 - SW-7: With a single window, ⌥Tab opens the panel showing only that window. With no windows, ⌥Tab does nothing.
 - SW-8: While the panel is open, Tab, ⇧Tab, ←, → and Esc do not reach the focused app. Other keys do.
 
-## 3. App lifecycle
+## 4. App lifecycle
 
 - APP-1: The app runs as a menu bar item with no Dock icon.
 - APP-2: The menu contains Launch at Login (toggle) and Quit. Launch at Login is hidden when the app runs outside a bundle (`swift run`).

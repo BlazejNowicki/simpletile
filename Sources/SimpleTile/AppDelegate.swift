@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for action in actions {
             switch action {
             case .tile(let target): windows.tileFocusedWindow(target)
+            case .move(let direction): windows.moveFocusedWindow(direction)
             case .switcher(let action): switcher.handle(action)
             }
         }

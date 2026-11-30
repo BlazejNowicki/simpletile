@@ -57,3 +57,62 @@ struct GeometryTests {
         #expect(Geometry.bestArea(for: CGRect(x: 5000, y: 0, width: 10, height: 10), among: [main, right]) == nil)
     }
 }
+
+struct MoveGeometryTests {
+    let main = CGRect(x: 0, y: 25, width: 1440, height: 875)
+    let right = CGRect(x: 1440, y: 25, width: 1920, height: 1055)
+    let left = CGRect(x: -1920, y: -200, width: 1920, height: 1080)
+
+    @Test("DSP-4: the nearest display on each side, by center")
+    func neighbors() {
+        let areas = [main, right, left]
+        #expect(Geometry.neighbor(of: 0, .right, among: areas) == 1)
+        #expect(Geometry.neighbor(of: 0, .left, among: areas) == 2)
+        #expect(Geometry.neighbor(of: 1, .left, among: areas) == 0)
+        #expect(Geometry.neighbor(of: 2, .right, among: areas) == 0)
+    }
+
+    @Test("DSP-4: of two displays on the same side, the vertically closer one wins a horizontal tie")
+    func verticalTie() {
+        let upper = CGRect(x: -1920, y: -1000, width: 1920, height: 1080)
+        let lower = CGRect(x: -1920, y: 300, width: 1920, height: 1080)
+        #expect(Geometry.neighbor(of: 0, .left, among: [main, upper, lower]) == 2)
+    }
+
+    @Test("DSP-5: no display on that side, including one stacked directly above")
+    func noNeighbor() {
+        let above = CGRect(x: 0, y: -1055, width: 1440, height: 1055)
+        #expect(Geometry.neighbor(of: 1, .right, among: [main, right, left]) == nil)
+        #expect(Geometry.neighbor(of: 2, .left, among: [main, right, left]) == nil)
+        #expect(Geometry.neighbor(of: 0, .left, among: [main, above]) == nil)
+        #expect(Geometry.neighbor(of: 0, .right, among: [main]) == nil)
+    }
+
+    @Test(
+        "DSP-3: halves and fill stay halves and fill on a display of another size",
+        arguments: [TileTarget.left, .right, .fill])
+    func tiled(target: TileTarget) {
+        #expect(
+            Geometry.transfer(Geometry.tile(target, in: main), from: main, to: right)
+                == Geometry.tile(target, in: right))
+        #expect(
+            Geometry.transfer(Geometry.tile(target, in: right), from: right, to: main)
+                == Geometry.tile(target, in: main))
+    }
+
+    @Test("DSP-3: rounding keeps halves adjacent when the target width is odd")
+    func oddTarget() {
+        let odd = CGRect(x: 0, y: 25, width: 1441, height: 875)
+        #expect(Geometry.transfer(Geometry.tile(.left, in: main), from: main, to: odd) == Geometry.tile(.left, in: odd))
+        #expect(
+            Geometry.transfer(Geometry.tile(.right, in: main), from: main, to: odd) == Geometry.tile(.right, in: odd))
+    }
+
+    @Test("DSP-3: a free window keeps its relative place and size, at negative coordinates too")
+    func freeWindow() {
+        let from = CGRect(x: 0, y: 0, width: 1000, height: 1000)
+        let to = CGRect(x: -2000, y: -500, width: 2000, height: 500)
+        let window = CGRect(x: 100, y: 200, width: 300, height: 400)
+        #expect(Geometry.transfer(window, from: from, to: to) == CGRect(x: -1800, y: -400, width: 600, height: 200))
+    }
+}

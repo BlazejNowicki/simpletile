@@ -55,17 +55,32 @@ final class WindowSystem {
     }
 
     func tileFocusedWindow(_ target: TileTarget) {
-        guard let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != ownPID else { return }
+        guard let (window, app, _, areas, index) = focusedWindowOnDisplay() else { return }
+        setFrame(window, Geometry.tile(target, in: areas[index]), app: app)
+    }
+
+    func moveFocusedWindow(_ direction: Direction) {
+        guard let (window, app, frame, areas, index) = focusedWindowOnDisplay(),
+            let target = Geometry.neighbor(of: index, direction, among: areas)
+        else { return }
+        setFrame(window, Geometry.transfer(frame, from: areas[index], to: areas[target]), app: app)
+    }
+
+    /// The focused window, its app, its frame, the usable areas of all displays, and the index of the one
+    /// holding most of the window. Nil when SimpleTile is frontmost, nothing is focused, or it is fullscreen.
+    private func focusedWindowOnDisplay() -> (AXUIElement, AXUIElement, CGRect, [CGRect], Int)? {
+        guard let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != ownPID else { return nil }
         let appElement = application(app.processIdentifier)
-        guard let window = appElement.focusedWindow, !window.isFullscreen, let frame = window.frame else { return }
+        guard let window = appElement.focusedWindow, !window.isFullscreen, let frame = window.frame else {
+            return nil
+        }
 
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
         let areas = NSScreen.screens.map {
             Geometry.axRect(fromAppKit: $0.visibleFrame, primaryDisplayHeight: primaryHeight)
         }
-        guard !areas.isEmpty else { return }
-        let area = areas[Geometry.bestArea(for: frame, among: areas) ?? 0]
-        setFrame(window, Geometry.tile(target, in: area), app: appElement)
+        guard !areas.isEmpty else { return nil }
+        return (window, appElement, frame, areas, Geometry.bestArea(for: frame, among: areas) ?? 0)
     }
 
     func focus(_ id: WindowID) {

@@ -41,7 +41,7 @@ struct TilingInputTests {
 
     @Test(
         "TIL-1: other modifier combinations pass through",
-        arguments: [Modifiers.control, .option, [.control, .option, .shift], [.control, .option, .command]])
+        arguments: [Modifiers.control, .option, [.control, .option, .command]])
     func otherModifiers(modifiers: Modifiers) {
         var matcher = InputMatcher()
         #expect(matcher.handle(down(KeyCode.leftArrow, modifiers)) == .init(actions: [], swallow: false))
@@ -53,6 +53,28 @@ struct TilingInputTests {
         var matcher = InputMatcher()
         let result = matcher.handle(down(KeyCode.leftArrow, Modifiers(cgFlags)))
         #expect(result.actions == [.tile(.left)])
+    }
+}
+
+struct MoveInputTests {
+    private let controlOptionShift: Modifiers = [.control, .option, .shift]
+
+    @Test(
+        "DSP-1, DSP-2: ⌥⌃⇧ arrows move the window and are swallowed with their key-ups",
+        arguments: [(KeyCode.leftArrow, Direction.left), (KeyCode.rightArrow, Direction.right)])
+    func moves(code: UInt16, direction: Direction) {
+        var matcher = InputMatcher()
+        #expect(matcher.handle(down(code, controlOptionShift)) == .init(actions: [.move(direction)], swallow: true))
+        #expect(matcher.handle(up(code, controlOptionShift)).swallow)
+    }
+
+    @Test("DSP-1: ⌥⌃⇧↑ and ⌥⌃⇧⌘← pass through")
+    func otherKeys() {
+        var matcher = InputMatcher()
+        #expect(matcher.handle(down(KeyCode.upArrow, controlOptionShift)) == .init(actions: [], swallow: false))
+        #expect(
+            matcher.handle(down(KeyCode.leftArrow, [.control, .option, .shift, .command]))
+                == .init(actions: [], swallow: false))
     }
 }
 
